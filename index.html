@@ -4,22 +4,69 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Le jeu du serpent</title>
-    <script src="script.js"></script>
+    <title>EDALIM'S - Snake Game</title>
     <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
 </head>
 
 <body>
 
-    <div id="mobile-controls">
-        <button data-direction="up">▲</button>
+    <main class="game-container">
 
-        <div class="horizontal-controls">
-            <button data-direction="left">◀</button>
-            <button data-direction="down">▼</button>
-            <button data-direction="right">▶</button>
+        <header class="game-header">
+            <div>
+                <p class="brand">EDALIM'S</p>
+                <h1>Snake Game</h1>
+                <p class="subtitle">Un classique, une nouvelle expérience.</p>
+            </div>
+
+            <div class="score-box">
+                <span>SCORE</span>
+                <strong id="score">0</strong>
+            </div>
+        </header>
+
+        <div class="game-wrapper">
+
+            <canvas id="game-canvas" width="900" height="600"></canvas>
+
+            <div id="start-screen" class="game-screen">
+                <div class="screen-content">
+                    <div class="screen-icon">🐍</div>
+                    <h2>Prêt à jouer ?</h2>
+                    <p>Attrape les pommes et évite les collisions !</p>
+                    <button id="start-btn" class="main-button">JOUER</button>
+                </div>
+            </div>
+
+            <div id="game-over-screen" class="game-screen hidden">
+                <div class="screen-content">
+                    <div class="screen-icon">💥</div>
+                    <h2>GAME OVER</h2>
+                    <p>Ton score : <strong id="final-score">0</strong></p>
+                    <button id="restart-btn" class="main-button">🔄 REJOUER</button>
+                </div>
+            </div>
+
         </div>
-    </div>
+
+        <p class="instructions">
+            Utilise les flèches du clavier ou les boutons pour jouer.
+        </p>
+
+        <div id="mobile-controls">
+            <button data-direction="up">▲</button>
+
+            <div class="horizontal-controls">
+                <button data-direction="left">◀</button>
+                <button data-direction="down">▼</button>
+                <button data-direction="right">▶</button>
+            </div>
+        </div>
+
+        <footer>© EDALIM'S - SNAKE GAME</footer>
+
+    </main>
 
 </body>
 </html>

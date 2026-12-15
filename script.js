@@ -1,635 +1,429 @@
 
 window.onload = function() {
 
-    // ==========================================
-    // 1. CONFIGURATION DU JEU
-    // ==========================================
+    // ======================================
+    // 1. CONFIGURATION
+    // ======================================
 
-    // Dimensions du Canvas (zone de jeu)
+    var canvas = document.getElementById('game-canvas');
+    var context = canvas.getContext('2d');
+
     var canvaswidth = 900;
     var canvasheight = 600;
-
-    // Variable qui permettra de dessiner sur le Canvas
-    var context;
-
-    // Vitesse du serpent : délai entre deux déplacements
-    var delay = 100;
-
-    // Taille d'une case du jeu en pixels
     var blockSize = 30;
 
-    // Variables qui contiendront les objets serpent et pomme
+    var widthInBlocks = canvaswidth / blockSize;
+    var heightInBlocks = canvasheight / blockSize;
+
+    var delay = 100;
+
     var snakee;
     var applee;
-
-    // Calcul du nombre de cases disponibles horizontalement et verticalement
-    var widthInBlocks = canvaswidth / blockSize;
-    var heigthInBlocks = canvasheight / blockSize;
-
-    // Score initial du joueur
     var score = 0;
 
-    // Indique si la partie est terminée
-    var gameOver = false;
+    var gameState = 'ready';
+
+    var currentDirection = 'right';
+    var nextDirection = 'right';
+
+    var scoreElement = document.getElementById('score');
+    var finalScoreElement = document.getElementById('final-score');
+
+    var startScreen = document.getElementById('start-screen');
+    var gameOverScreen = document.getElementById('game-over-screen');
+
+    var startButton = document.getElementById('start-btn');
+    var restartButton = document.getElementById('restart-btn');
 
 
-    // ==========================================
-    // 2. LANCEMENT DU JEU
-    // ==========================================
+    // ======================================
+    // 2. DÉMARRER UNE PARTIE
+    // ======================================
 
-    // On appelle la fonction init pour préparer le jeu
-    init();
+    function startGame() {
 
-    function init() {
+        score = 0;
+        scoreElement.textContent = score;
 
-        // Création de la zone de jeu avec Canvas
-        var canvas = document.createElement('canvas');
+        gameState = 'playing';
 
-        // Définition de sa largeur et de sa hauteur
-        canvas.width = canvaswidth;
-        canvas.height = canvasheight;
+        currentDirection = 'right';
+        nextDirection = 'right';
 
-        // Ajout d'une bordure grise
-        canvas.style.border = '10px solid grey';
+        snakee = new snake(
+            [[6, 4], [5, 4], [4, 4], [3, 4], [2, 4]],
+            'right'
+        );
 
-        // Centrage du Canvas
-        canvas.style.margin = "0 auto";
+        applee = new apple();
 
-        // Le Canvas est affiché comme un bloc
-        canvas.style.display = "block";
+        startScreen.classList.add('hidden');
+        gameOverScreen.classList.add('hidden');
 
-        // Couleur de fond de la zone de jeu
-        canvas.style.backgroundColor = "#ddd";
+        drawGame();
 
-        // Ajout du Canvas dans la page HTML
-        document.body.appendChild(canvas);
-
-        // Récupération du contexte 2D pour dessiner
-        context = canvas.getContext('2d');
+        setTimeout(refreshCanvas, delay);
+    }
 
 
-        // ==========================================
-        // 3. INITIALISATION DE LA PARTIE
-        // ==========================================
+    // ======================================
+    // 3. BOUCLE DU JEU
+    // ======================================
 
-        function startGame() {
+    function refreshCanvas() {
 
-            // Remise du score à zéro
-            score = 0;
-
-            // La partie n'est plus terminée
-            gameOver = false;
-
-            // Création du serpent avec 5 cases
-            // Sa direction initiale est vers la droite
-            snakee = new snake(
-                [[6, 4], [5, 4], [4, 4], [3, 4], [2, 4]],
-                'right'
-            );
-
-            // Création de la pomme à la position [10, 10]
-            applee = new apple([10, 10]);
-
-            // Démarrage de la boucle du jeu
-            refreshCanvas();
+        if (gameState !== 'playing') {
+            return;
         }
 
-        // Premier lancement de la partie
-        startGame();
+        currentDirection = nextDirection;
+        snakee.direction = currentDirection;
 
+        snakee.advance(applee.position);
 
-        // ==========================================
-        // 4. GESTION DU CLAVIER
-        // ==========================================
+        if (snakee.checkCollision()) {
+            endGame();
+            return;
+        }
 
-        document.onkeydown = function handleKeyDown(e) {
+        var head = snakee.body[0];
 
-            // Récupération de la touche pressée
-            var key = e.key;
+        if (
+            head[0] === applee.position[0] &&
+            head[1] === applee.position[1]
+        ) {
 
-            // Variable qui contiendra la nouvelle direction
-            var newDirection;
+            score++;
+            scoreElement.textContent = score;
 
-            // Si le joueur a perdu et appuie sur ESPACE
-            // On redémarre la partie
-            if (gameOver && key === ' ') {
-                startGame();
+            applee.newPosition(snakee.body);
+
+            if (!applee.position) {
+                endGame();
                 return;
             }
+        }
 
-            // Détection des touches directionnelles
-            switch (key) {
+        drawGame();
 
-                case 'ArrowLeft':
-                    newDirection = 'left';
-                    break;
+        setTimeout(refreshCanvas, delay);
+    }
 
-                case 'ArrowUp':
-                    newDirection = 'up';
-                    break;
 
-                case 'ArrowRight':
-                    newDirection = 'right';
-                    break;
+    // ======================================
+    // 4. DESSIN DU JEU
+    // ======================================
 
-                case 'ArrowDown':
-                    newDirection = 'down';
-                    break;
+    function drawGame() {
 
-                // Si une autre touche est utilisée, on arrête
-                default:
-                    return;
-            }
+        context.clearRect(0, 0, canvaswidth, canvasheight);
 
-            // Empêche la page de défiler avec les flèches
+        context.fillStyle = '#182630';
+        context.fillRect(0, 0, canvaswidth, canvasheight);
+
+        // Grille
+        context.strokeStyle = 'rgba(255,255,255,0.035)';
+        context.lineWidth = 1;
+
+        for (var x = 0; x <= canvaswidth; x += blockSize) {
+            context.beginPath();
+            context.moveTo(x, 0);
+            context.lineTo(x, canvasheight);
+            context.stroke();
+        }
+
+        for (var y = 0; y <= canvasheight; y += blockSize) {
+            context.beginPath();
+            context.moveTo(0, y);
+            context.lineTo(canvaswidth, y);
+            context.stroke();
+        }
+
+        // Signature
+        context.save();
+        context.translate(canvaswidth / 2, canvasheight / 2);
+        context.rotate(-Math.PI / 12);
+        context.fillStyle = 'rgba(255,255,255,0.04)';
+        context.font = 'bold 85px Arial';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText("EDALIM'S", 0, 0);
+        context.restore();
+
+        snakee.draw();
+        applee.draw();
+    }
+
+
+    // ======================================
+    // 5. FIN DE PARTIE
+    // ======================================
+
+    function endGame() {
+
+        gameState = 'gameover';
+
+        finalScoreElement.textContent = score;
+
+        gameOverScreen.classList.remove('hidden');
+    }
+
+
+    // ======================================
+    // 6. GESTION DU CLAVIER
+    // ======================================
+
+    document.addEventListener('keydown', function(e) {
+
+        var directions = {
+            ArrowUp: 'up',
+            ArrowDown: 'down',
+            ArrowLeft: 'left',
+            ArrowRight: 'right'
+        };
+
+        if (e.key === ' ' && gameState !== 'playing') {
+            e.preventDefault();
+            startGame();
+            return;
+        }
+
+        var direction = directions[e.key];
+
+        if (!direction) {
+            return;
+        }
+
+        e.preventDefault();
+        changeDirection(direction);
+    });
+
+
+    // ======================================
+    // 7. BOUTONS DU TÉLÉPHONE
+    // ======================================
+
+    var mobileButtons = document.querySelectorAll(
+        '#mobile-controls button'
+    );
+
+    mobileButtons.forEach(function(button) {
+
+        button.addEventListener('click', function(e) {
+
             e.preventDefault();
 
-            // On change la direction uniquement si la partie est active
-            if (!gameOver) {
-                snakee.setDirection(newDirection);
+            changeDirection(button.dataset.direction);
+        });
+
+    });
+
+
+    // ======================================
+    // 8. CHANGEMENT DE DIRECTION
+    // ======================================
+
+    function changeDirection(newDirection) {
+
+        if (gameState !== 'playing') {
+            return;
+        }
+
+        var opposites = {
+            left: 'right',
+            right: 'left',
+            up: 'down',
+            down: 'up'
+        };
+
+        if (newDirection !== opposites[currentDirection]) {
+            nextDirection = newDirection;
+        }
+    }
+
+
+    // ======================================
+    // 9. BOUTONS JOUER ET REJOUER
+    // ======================================
+
+    startButton.addEventListener('click', startGame);
+    restartButton.addEventListener('click', startGame);
+
+
+    // ======================================
+    // 10. CONSTRUCTEUR DU SERPENT
+    // ======================================
+
+    function snake(body, direction) {
+
+        this.body = body;
+        this.direction = direction;
+
+        // Dessiner le serpent
+        this.draw = function() {
+
+            for (var i = 0; i < this.body.length; i++) {
+
+                var x = this.body[i][0] * blockSize;
+                var y = this.body[i][1] * blockSize;
+
+                context.fillStyle =
+                    i === 0 ? '#43e477' : '#27ae60';
+
+                context.fillRect(
+                    x + 2,
+                    y + 2,
+                    blockSize - 4,
+                    blockSize - 4
+                );
             }
         };
 
-        // Gestion des boutons tactiles du téléphone
-        
-            var mobileButtons = document.querySelectorAll(
-                '#mobile-controls button'
-            );
 
-            mobileButtons.forEach(function(button) {
+        // Déplacer le serpent
+        this.advance = function(applePosition) {
 
-                button.addEventListener('pointerdown', function(e) {
+            var nextPosition = this.body[0].slice();
 
-                    e.preventDefault();
+            switch (this.direction) {
 
-                    if (!gameOver) {
-                        snakee.setDirection(button.dataset.direction);
-                    }
+                case 'left':
+                    nextPosition[0]--;
+                    break;
 
-                });
+                case 'right':
+                    nextPosition[0]++;
+                    break;
 
-            });
+                case 'up':
+                    nextPosition[1]--;
+                    break;
 
-
-
-
-        // ==========================================
-        // 5. BOUCLE PRINCIPALE DU JEU
-        // ==========================================
-
-        function refreshCanvas() {
-
-            // Si la partie est terminée, on arrête la boucle
-            if (gameOver) {
-                return;
+                case 'down':
+                    nextPosition[1]++;
+                    break;
             }
 
-            // Déplacement du serpent
-            // On transmet la position de la pomme
-            snakee.advance(applee.position);
+            this.body.unshift(nextPosition);
 
+            var ateApple =
+                nextPosition[0] === applePosition[0] &&
+                nextPosition[1] === applePosition[1];
 
-            // ======================================
-            // 6. DÉTECTION DES COLLISIONS
-            // ======================================
-
-            // Vérification des collisions avec les murs ou le corps
-            if (snakee.checkCollision()) {
-
-                // La partie est terminée
-                gameOver = true;
-
-                // Affichage de l'écran Game Over
-                drawGameOver();
-
-                return;
+            if (!ateApple) {
+                this.body.pop();
             }
+        };
 
 
-            // ======================================
-            // 7. DÉTECTION DE LA POMME
-            // ======================================
+        // Vérifier les collisions
+        this.checkCollision = function() {
 
-            // Récupération de la position de la tête du serpent
-            var head = snakee.body[0];
+            var head = this.body[0];
 
-            // Comparaison de la tête et de la position de la pomme
             if (
-                head[0] === applee.position[0] &&
-                head[1] === applee.position[1]
+                head[0] < 0 ||
+                head[0] >= widthInBlocks ||
+                head[1] < 0 ||
+                head[1] >= heightInBlocks
             ) {
-
-                // Augmentation du score
-                score++;
-
-                // Génération d'une nouvelle position pour la pomme
-                applee.newPosition(snakee.body);
-
-                // Si aucune position libre n'existe
-                if (gameOver) {
-                    drawGameOver();
-                    return;
-                }
+                return true;
             }
 
+            for (var i = 1; i < this.body.length; i++) {
 
-            // ======================================
-            // 8. AFFICHAGE DU JEU
-            // ======================================
-
-            // Nettoyage de l'ancien affichage du Canvas
-            context.clearRect(
-            0,
-            0,
-            canvaswidth,
-            canvasheight
-            );
-
-            // Signature EDALIM'S en arrière-plan
-            context.save();
-
-            context.translate(canvaswidth / 2, canvasheight / 2);
-            context.rotate(-Math.PI / 12);
-
-            context.fillStyle = 'rgba(0, 0, 0, 0.08)';
-            context.font = 'bold 85px Arial';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-
-            context.fillText("EDALIM'S", 0, 0);
-
-            context.restore();
-
-            // Dessiner le serpent et la pomme
-            snakee.draw();
-            applee.draw();
-
-
-            // ======================================
-            // 9. AFFICHAGE DU SCORE
-            // ======================================
-
-            // Couleur du texte
-            context.fillStyle = 'black';
-
-            // Taille et police du texte
-            context.font = '20px Arial';
-
-            // Alignement du texte à gauche
-            context.textAlign = 'left';
-
-            // Affichage du score en haut à gauche
-            context.fillText(
-                'Score : ' + score,
-                10,
-                25
-            );
-
-            // Relance la fonction après le délai défini
-            // Cela permet de faire avancer le jeu en continu
-            setTimeout(refreshCanvas, delay);
-        }
-
-
-        // ==========================================
-        // 10. ÉCRAN GAME OVER
-        // ==========================================
-
-        function drawGameOver() {
-
-            // Effacement de la zone de jeu
-            context.clearRect(0, 0, canvaswidth, canvasheight);
-
-            // Couleur du texte
-            context.fillStyle = 'black';
-
-            // Alignement du texte au centre
-            context.textAlign = 'center';
-
-            // Affichage du message GAME OVER
-            context.font = '40px Arial';
-
-            context.fillText(
-                'GAME OVER',
-                canvaswidth / 2,
-                canvasheight / 2 - 40
-            );
-
-            // Affichage du score final
-            context.font = '24px Arial';
-
-            context.fillText(
-                'Score : ' + score,
-                canvaswidth / 2,
-                canvasheight / 2 + 5
-            );
-
-            // Message indiquant comment recommencer
-            context.font = '20px Arial';
-
-            context.fillText(
-                'Appuie sur ESPACE pour rejouer',
-                canvaswidth / 2,
-                canvasheight / 2 + 55
-            );
-        }
-
-
-        // ==========================================
-        // 11. FONCTION POUR DESSINER UNE CASE
-        // ==========================================
-
-        function drawBlock(context, position) {
-
-            // Calcul de la position horizontale en pixels
-            var x = position[0] * blockSize;
-
-            // Calcul de la position verticale en pixels
-            var y = position[1] * blockSize;
-
-            // Couleur rouge du bloc
-            context.fillStyle = '#ff0000';
-
-            // Dessin du carré
-            context.fillRect(
-                x,
-                y,
-                blockSize,
-                blockSize
-            );
-        }
-
-
-        // ==========================================
-        // 12. CONSTRUCTEUR DE LA POMME
-        // ==========================================
-
-        function apple(position) {
-
-            // Stockage de la position initiale de la pomme
-            this.position = position;
-
-            // Méthode pour dessiner la pomme
-            this.draw = function() {
-
-                // Sauvegarde des paramètres graphiques
-                context.save();
-
-                // Couleur verte de la pomme
-                context.fillStyle = '#33cc33';
-
-                // Préparation du dessin d'une forme
-                context.beginPath();
-
-                // Calcul du rayon de la pomme
-                var radius = blockSize / 2;
-
-                // Calcul de la position horizontale du centre
-                var x =
-                    this.position[0] * blockSize + radius;
-
-                // Calcul de la position verticale du centre
-                var y =
-                    this.position[1] * blockSize + radius;
-
-                // Dessin d'un cercle
-                context.arc(
-                    x,
-                    y,
-                    radius,
-                    0,
-                    Math.PI * 2,
-                    true
-                );
-
-                // Remplissage du cercle avec la couleur verte
-                context.fill();
-
-                // Restauration des paramètres graphiques
-                context.restore();
-            };
-
-
-            // ======================================
-            // 13. NOUVELLE POSITION ALÉATOIRE DE LA POMME
-            // ======================================
-
-            this.newPosition = function(snakeBody) {
-
-                // Tableau qui contiendra toutes les cases disponibles
-                var availablePositions = [];
-
-                // Parcours de toutes les cases horizontales
-                for (var x = 0; x < widthInBlocks; x++) {
-
-                    // Parcours de toutes les cases verticales
-                    for (var y = 0; y < heigthInBlocks; y++) {
-
-                        // On suppose que la case est libre
-                        var occupied = false;
-
-                        // Vérification de toutes les parties du serpent
-                        for (var i = 0; i < snakeBody.length; i++) {
-
-                            // Vérifie si le serpent occupe cette case
-                            if (
-                                snakeBody[i][0] === x &&
-                                snakeBody[i][1] === y
-                            ) {
-                                occupied = true;
-                                break;
-                            }
-                        }
-
-                        // Si la case n'est pas occupée
-                        // On l'ajoute aux positions disponibles
-                        if (!occupied) {
-                            availablePositions.push([x, y]);
-                        }
-                    }
-                }
-
-                // Vérification : reste-t-il une case disponible ?
-                if (availablePositions.length === 0) {
-
-                    // Le serpent a rempli toute la zone
-                    gameOver = true;
-                    return;
-                }
-
-                // Choix d'un indice aléatoire dans le tableau
-                var randomIndex = Math.floor(
-                    Math.random() * availablePositions.length
-                );
-
-                // Attribution de la nouvelle position à la pomme
-                this.position = availablePositions[randomIndex];
-            };
-        }
-
-
-        // ==========================================
-        // 14. CONSTRUCTEUR DU SERPENT
-        // ==========================================
-
-        function snake(body, direction) {
-
-            // Stockage de la direction du serpent
-            this.direction = direction;
-
-            // Stockage des positions de toutes ses cases
-            this.body = body;
-
-
-            // ======================================
-            // 15. DESSIN DU SERPENT
-            // ======================================
-
-            this.draw = function() {
-
-                // Sauvegarde des paramètres graphiques
-                context.save();
-
-                // Parcours de toutes les cases du serpent
-                for (var i = 0; i < this.body.length; i++) {
-
-                    // Dessin de chaque case du serpent
-                    drawBlock(context, this.body[i]);
-                }
-
-                // Restauration des paramètres graphiques
-                context.restore();
-            };
-
-
-            // ======================================
-            // 16. DÉPLACEMENT ET CROISSANCE DU SERPENT
-            // ======================================
-
-            this.advance = function(applePosition) {
-
-                // Copie de la position actuelle de la tête
-                var nextPosition = this.body[0].slice();
-
-                // Modification de la position selon la direction
-                switch (this.direction) {
-
-                    case 'left':
-                        nextPosition[0] -= 1;
-                        break;
-
-                    case 'right':
-                        nextPosition[0] += 1;
-                        break;
-
-                    case 'up':
-                        nextPosition[1] -= 1;
-                        break;
-
-                    case 'down':
-                        nextPosition[1] += 1;
-                        break;
-
-                    default:
-                        throw('Invalid Direction');
-                }
-
-                // Ajout de la nouvelle tête au début du tableau
-                this.body.unshift(nextPosition);
-
-                // Vérification : le serpent a-t-il mangé la pomme ?
-                var ateApple =
-                    nextPosition[0] === applePosition[0] &&
-                    nextPosition[1] === applePosition[1];
-
-                // Si le serpent n'a pas mangé
-                // On supprime la dernière case de sa queue
-                if (!ateApple) {
-                    this.body.pop();
-                }
-
-                // Si le serpent mange la pomme,
-                // on ne supprime pas sa queue.
-                // Il grandit donc d'une case.
-            };
-
-
-            // ======================================
-            // 17. VÉRIFICATION DES COLLISIONS
-            // ======================================
-
-            this.checkCollision = function() {
-
-                // Récupération de la tête du serpent
-                var head = this.body[0];
-
-                // Coordonnées horizontale et verticale
-                var snakeX = head[0];
-                var snakeY = head[1];
-
-                // Vérification des collisions avec les murs
                 if (
-                    snakeX < 0 ||
-                    snakeX >= widthInBlocks ||
-                    snakeY < 0 ||
-                    snakeY >= heigthInBlocks
+                    head[0] === this.body[i][0] &&
+                    head[1] === this.body[i][1]
                 ) {
                     return true;
                 }
+            }
 
-                // Vérification des collisions avec le corps
-                // On commence à 1 car la position 0 est la tête
-                for (var i = 1; i < this.body.length; i++) {
+            return false;
+        };
 
-                    // Comparaison de la tête avec chaque partie du corps
-                    if (
-                        snakeX === this.body[i][0] &&
-                        snakeY === this.body[i][1]
-                    ) {
-                        return true;
+    }
+
+
+    // ======================================
+    // 11. CONSTRUCTEUR DE LA POMME
+    // ======================================
+
+    function apple() {
+
+        this.position = [];
+
+        this.newPosition = function(snakeBody) {
+
+            var availablePositions = [];
+
+            for (var x = 0; x < widthInBlocks; x++) {
+
+                for (var y = 0; y < heightInBlocks; y++) {
+
+                    var occupied = snakeBody.some(function(part) {
+                        return part[0] === x && part[1] === y;
+                    });
+
+                    if (!occupied) {
+                        availablePositions.push([x, y]);
                     }
                 }
+            }
 
-                // Aucune collision détectée
-                return false;
-            };
+            if (availablePositions.length === 0) {
+                this.position = null;
+                return;
+            }
+
+            var randomIndex = Math.floor(
+                Math.random() * availablePositions.length
+            );
+
+            this.position = availablePositions[randomIndex];
+        };
+
+        this.newPosition(snakee.body);
 
 
-            // ======================================
-            // 18. CHANGEMENT DE DIRECTION
-            // ======================================
+        // Dessiner la pomme
+        this.draw = function() {
 
-            this.setDirection = function(newDirection) {
+            if (!this.position) {
+                return;
+            }
 
-                // Tableau des directions autorisées
-                var allowedDirections;
+            var radius = blockSize / 2;
 
-                // Détermination des directions possibles
-                // Le serpent ne peut pas faire demi-tour directement
-                switch (this.direction) {
+            var x = this.position[0] * blockSize + radius;
+            var y = this.position[1] * blockSize + radius;
 
-                    case 'left':
-                    case 'right':
-                        allowedDirections = ['up', 'down'];
-                        break;
+            context.fillStyle = '#ff4d5a';
 
-                    case 'up':
-                    case 'down':
-                        allowedDirections = ['left', 'right'];
-                        break;
+            context.beginPath();
+            context.arc(x, y, radius - 3, 0, Math.PI * 2);
+            context.fill();
 
-                    default:
-                        throw('Invalid Direction');
-                }
+            // Feuille
+            context.fillStyle = '#43e477';
+            context.beginPath();
+            context.ellipse(
+                x + 5, y - 10,
+                5, 3,
+                -0.5, 0, Math.PI * 2
+            );
+            context.fill();
+        };
 
-                // Vérifie si la nouvelle direction est autorisée
-                if (
-                    allowedDirections.indexOf(newDirection) > -1
-                ) {
-                    // Mise à jour de la direction du serpent
-                    this.direction = newDirection;
-                }
-            };
-        }
     }
+
+
+    // ======================================
+    // 12. ÉCRAN INITIAL
+    // ======================================
+
+    context.fillStyle = '#182630';
+    context.fillRect(0, 0, canvaswidth, canvasheight);
+
 };
