@@ -217,16 +217,29 @@ window.onload = function() {
 
             // Nettoyage de l'ancien affichage du Canvas
             context.clearRect(
-                0,
-                0,
-                canvaswidth,
-                canvasheight
+            0,
+            0,
+            canvaswidth,
+            canvasheight
             );
 
-            // Dessin du serpent
-            snakee.draw();
+            // Signature EDALIM'S en arrière-plan
+            context.save();
 
-            // Dessin de la pomme
+            context.translate(canvaswidth / 2, canvasheight / 2);
+            context.rotate(-Math.PI / 12);
+
+            context.fillStyle = 'rgba(0, 0, 0, 0.08)';
+            context.font = 'bold 85px Arial';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+
+            context.fillText("EDALIM'S", 0, 0);
+
+            context.restore();
+
+            // Dessiner le serpent et la pomme
+            snakee.draw();
             applee.draw();
 
 
