@@ -1,43 +1,25 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Le jeu du serpent</title>
     <script src="script.js"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<style>
-    * {
-        box-sizing: border-box;
-    }
-
-    html, body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        min-height: 100%;
-        overflow: hidden;
-    }
-
-    body {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background-color: #f2f2f2;
-    }
-
-    canvas {
-        display: block;
-        width: min(900px, 100vw, calc((100dvh - 20px) * 1.5));
-        height: auto;
-        aspect-ratio: 3 / 2;
-        border: 10px solid grey;
-        background-color: #ddd;
-    }
-</style>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-   
+
+    <div id="mobile-controls">
+        <button data-direction="up">▲</button>
+
+        <div class="horizontal-controls">
+            <button data-direction="left">◀</button>
+            <button data-direction="down">▼</button>
+            <button data-direction="right">▶</button>
+        </div>
+    </div>
+
 </body>
 </html>

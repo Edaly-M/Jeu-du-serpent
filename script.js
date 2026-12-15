@@ -150,6 +150,27 @@ window.onload = function() {
             }
         };
 
+        // Gestion des boutons tactiles du téléphone
+        var mobileButtons = document.querySelectorAll(
+        '#mobile-controls button'
+        );
+
+        mobileButtons.forEach(function(button) {
+
+        button.addEventListener('pointerdown', function(e) {
+
+            e.preventDefault();
+
+            if (!gameOver) {
+                var direction = button.dataset.direction;
+                snakee.setDirection(direction);
+            }
+
+        });
+
+        });
+
+
 
         // ==========================================
         // 5. BOUCLE PRINCIPALE DU JEU
