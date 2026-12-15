@@ -151,24 +151,25 @@ window.onload = function() {
         };
 
         // Gestion des boutons tactiles du téléphone
-        var mobileButtons = document.querySelectorAll(
-        '#mobile-controls button'
-        );
+        
+            var mobileButtons = document.querySelectorAll(
+                '#mobile-controls button'
+            );
 
-        mobileButtons.forEach(function(button) {
+            mobileButtons.forEach(function(button) {
 
-        button.addEventListener('pointerdown', function(e) {
+                button.addEventListener('pointerdown', function(e) {
 
-            e.preventDefault();
+                    e.preventDefault();
 
-            if (!gameOver) {
-                var direction = button.dataset.direction;
-                snakee.setDirection(direction);
-            }
+                    if (!gameOver) {
+                        snakee.setDirection(button.dataset.direction);
+                    }
 
-        });
+                });
 
-        });
+            });
+
 
 
 
